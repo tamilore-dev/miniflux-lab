@@ -4,19 +4,30 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: miniflux
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: miniflux
     volumes:
       - db_data:/var/lib/postgresql/data
     networks:
       - backend
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "miniflux"]
+      test: ["CMD", "pg_isready", "-U", "miniflux", "-d", "miniflux"]
       interval: 5s
+      timeout: 5s
       retries: 5
+      start_period: 10s
     mem_limit: 512m
     cpus: 0.5
-  
+    pids_limit: 200
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /run/postgresql
+
   miniflux:
     image: miniflux/miniflux:2.3.5
     restart: unless-stopped
@@ -27,19 +38,28 @@ services:
       - "127.0.0.1:8080:8080"
     environment:
       DATABASE_URL: postgres://miniflux:${POSTGRES_PASSWORD}@db/miniflux?sslmode=disable
-      RUN_MIGRATIONS: 1
-      CREATE_ADMIN: 1
-      ADMIN_USERNAME: admin
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
-      CLEANUP_ARCHIVE_READ_DAYS: 60
-      CLEANUP_ARCHIVE_UNREAD_DAYS: 180
-      CLEANUP_REMOVE_SESSIONS_DAYS: 30
+      RUN_MIGRATIONS: "1"
+      CREATE_ADMIN: "1"
+      ADMIN_USERNAME: ${ADMIN_USERNAME:?set ADMIN_USERNAME in .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
     networks:
       - backend
+      - frontend
+    user: "65534:65534"
     mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 100
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp
 
 networks:
   backend:
+    internal: true
+  frontend:
 
 volumes:
   db_data:
