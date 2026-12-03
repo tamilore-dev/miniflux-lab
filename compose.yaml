@@ -9,6 +9,11 @@ x-defaults: &defaults
   read_only: true
   tmpfs:
     - /tmp
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
 
 services:
   db:
@@ -44,7 +49,7 @@ services:
     environment:
       DATABASE_URL: postgres://miniflux:${POSTGRES_PASSWORD}@db/miniflux?sslmode=disable
       RUN_MIGRATIONS: "1"
-      CREATE_ADMIN: "1"
+      CREATE_ADMIN: "1" # only needed on first start; remove after
       ADMIN_USERNAME: ${ADMIN_USERNAME:?set ADMIN_USERNAME in .env}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
     networks:
@@ -53,7 +58,7 @@ services:
 
   nginx:
     <<: *defaults
-    image: nginxinc/nginx-unprivileged:stable
+    image: nginxinc/nginx-unprivileged:1.28
     mem_limit: 64m
     depends_on:
       - miniflux
