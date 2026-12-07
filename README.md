@@ -177,3 +177,4 @@ miniflux-lab/
 - Images are pinned to specific tags so the lab stays reproducible.
 - The nginx config mount uses `:z` so SELinux systems (such as Fedora) allow the container to read it. Other systems ignore it.
 - Adding another app means adding a service on `frontend` with no published port, plus one `server` block in `nginx/default.conf`.
+
